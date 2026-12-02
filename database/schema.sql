@@ -257,6 +257,8 @@ CREATE TABLE IF NOT EXISTS conversation_reads (
   last_read_at TIMESTAMPTZ NOT NULL,
   PRIMARY KEY (conversation_id, user_id)
 );
+-- Set when this user deleted the conversation on their side: older messages stay hidden for them only.
+ALTER TABLE conversation_reads ADD COLUMN IF NOT EXISTS cleared_at TIMESTAMPTZ;
 
 -- =====================================================================
 -- Homework and notifications

@@ -189,6 +189,29 @@ export class MessagesComponent implements OnInit {
     }
   }
 
+  /** Parent only: the thread leaves their list; the teacher keeps it. */
+  async deleteConversation(): Promise<void> {
+    const thread = this.thread();
+    if (!thread || this.sending()) return;
+    if (!confirm(
+      `Supprimer la conversation avec ${thread.teacher_name} ?\n\n` +
+      'Elle disparaîtra de votre côté uniquement : l’enseignant la conserve. ' +
+      'Si l’enseignant vous écrit à nouveau, seuls les nouveaux messages apparaîtront.')) {
+      return;
+    }
+    this.sending.set(true);
+    this.error.set(null);
+    try {
+      await this.messages.clear(thread.id);
+      this.list.update(l => l.filter(c => c.id !== thread.id));
+      this.close();
+    } catch (error) {
+      this.error.set((error as Error).message);
+    } finally {
+      this.sending.set(false);
+    }
+  }
+
   /** Ctrl/Cmd + Enter sends. */
   onReplyKey(event: KeyboardEvent): void {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {

@@ -30,4 +30,6 @@ export class ConversationRead {
   @PrimaryColumn('text') conversation_id: string;
   @PrimaryColumn('text') user_id: string;
   @Column('timestamptz') last_read_at: Date;
+  /** The user deleted the conversation on their side: messages up to this date are hidden for them. */
+  @Column({ type: 'timestamptz', nullable: true }) cleared_at: Date | null;
 }

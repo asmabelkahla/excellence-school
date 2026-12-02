@@ -87,6 +87,10 @@ jobs:
         run: node test/e2e/registrations.e2e.mjs
         env:
           API_URL: http://localhost:3000/api
+      - name: Tests de bout en bout (messagerie)
+        run: node test/e2e/messages.e2e.mjs
+        env:
+          API_URL: http://localhost:3000/api
       - name: Journal de l'API en cas d'échec
         if: failure()
         run: cat api.log || true

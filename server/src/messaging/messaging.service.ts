@@ -77,6 +77,14 @@ export class MessagingService {
     }
     if (!threads.length) return [];
 
+    // Threads the actor deleted on their side stay hidden until a newer message arrives.
+    const clearedAt = await this.clearedAtByConversation(threads.map(t => t.id), actor.id);
+    threads = threads.filter(t => {
+      const cleared = clearedAt.get(t.id);
+      return !cleared || new Date(t.last_message_at) > cleared;
+    });
+    if (!threads.length) return [];
+
     const ids = threads.map(t => t.id);
     const [students, teachers, unread, last] = await Promise.all([
       this.students.find({ where: { id: In(threads.map(t => t.student_id)) } }),
@@ -118,11 +126,15 @@ export class MessagingService {
   /** Messages of a thread; opening it marks it as read. */
   async thread(id: string, actor: Actor) {
     const conv = await this.requireAccess(id, actor);
-    const [messages, student, teacher] = await Promise.all([
+    const [allMessages, student, teacher, read] = await Promise.all([
       this.messages.find({ where: { conversation_id: id }, order: { created_at: 'ASC' } }),
       this.students.findOne({ where: { id: conv.student_id } }),
       this.users.findOne({ where: { id: conv.teacher_id }, select: ['id', 'full_name'] }),
+      this.reads.findOne({ where: { conversation_id: id, user_id: actor.id } }),
     ]);
+    // Messages from before the actor deleted the conversation on their side are hidden for them.
+    const clearedAt = read?.cleared_at ? new Date(read.cleared_at) : null;
+    const messages = clearedAt ? allMessages.filter(m => new Date(m.created_at) > clearedAt) : allMessages;
     const authors = await this.users.find({
       where: { id: In([...new Set(messages.map(m => m.author_id))]) },
       select: ['id', 'full_name', 'role'],
@@ -241,6 +253,17 @@ export class MessagingService {
     return this.thread(conversationId, actor);
   }
 
+  /**
+   * Deletes the conversation for the actor only: it leaves their list and its history stays
+   * hidden for them. The other side keeps everything. A newer message brings the thread back.
+   */
+  async clear(id: string, actor: Actor) {
+    await this.requireAccess(id, actor);
+    const now = new Date();
+    await this.reads.save({ conversation_id: id, user_id: actor.id, last_read_at: now, cleared_at: now });
+    return { ok: true };
+  }
+
   async unreadCount(actor: Actor) {
     const threads = await this.list(actor);
     return { unread: threads.reduce((n, t) => n + t.unread, 0) };
@@ -331,6 +354,11 @@ export class MessagingService {
     await this.reads.save({ conversation_id: conversationId, user_id: userId, last_read_at: new Date() });
   }
 
+  private async clearedAtByConversation(ids: string[], userId: string) {
+    const rows = await this.reads.find({ where: { conversation_id: In(ids), user_id: userId } });
+    return new Map(rows.filter(r => r.cleared_at).map(r => [r.conversation_id, new Date(r.cleared_at!)]));
+  }
+
   private async unreadByConversation(ids: string[], userId: string) {
     const rows: { conversation_id: string; count: string }[] = await this.dataSource.query(
       `SELECT m.conversation_id, COUNT(*) AS count
@@ -339,6 +367,7 @@ export class MessagingService {
         WHERE m.conversation_id = ANY($1)
           AND m.author_id <> $2
           AND (r.last_read_at IS NULL OR m.created_at > r.last_read_at)
+          AND (r.cleared_at IS NULL OR m.created_at > r.cleared_at)
         GROUP BY m.conversation_id`,
       [ids, userId],
     );

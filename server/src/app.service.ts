@@ -23,6 +23,7 @@ export class AppService implements OnModuleInit {
   private async upgradeSchema() {
     await this.dataSource.query('ALTER TABLE link_requests ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ');
     await this.dataSource.query('ALTER TABLE messages ADD COLUMN IF NOT EXISTS edited_at TIMESTAMPTZ');
+    await this.dataSource.query('ALTER TABLE conversation_reads ADD COLUMN IF NOT EXISTS cleared_at TIMESTAMPTZ');
   }
 
   /**

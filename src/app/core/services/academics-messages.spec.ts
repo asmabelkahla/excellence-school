@@ -101,4 +101,14 @@ describe('AcademicsApiService & MessagesApiService', () => {
     del.flush({ id: 'conv-1', messages: [] });
     await remove;
   });
+
+  it('lets a parent delete a conversation on their side, then refreshes the badge', async () => {
+    const messages = TestBed.inject(MessagesApiService);
+    const clear = messages.clear('conv-1');
+    const req = http.expectOne(`${api}/messages/conversations/conv-1`);
+    expect(req.request.method).toBe('DELETE');
+    req.flush({ ok: true });
+    await clear;
+    http.expectOne(`${api}/messages/unread-count`).flush({ unread: 0 });
+  });
 });

@@ -150,6 +150,12 @@ export class MessagesApiService implements OnDestroy {
     return this.call(this.http.delete<Thread>(this.messageUrl(conversationId, messageId)));
   }
 
+  /** A parent deletes the conversation on their side only; the teacher keeps it. */
+  async clear(conversationId: string) {
+    await this.call(this.http.delete<{ ok: true }>(`${this.api}/conversations/${encodeURIComponent(conversationId)}`));
+    void this.refreshUnread();
+  }
+
   private messageUrl(conversationId: string, messageId: string) {
     return `${this.api}/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}`;
   }

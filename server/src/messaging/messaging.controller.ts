@@ -41,6 +41,13 @@ export class MessagingController {
     return this.messaging.thread(id, actorOf(req));
   }
 
+  /** A parent deletes the conversation on their side only; the teacher keeps it. */
+  @Delete('conversations/:id')
+  @Roles('parent')
+  clear(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    return this.messaging.clear(id, actorOf(req));
+  }
+
   @Post('conversations/:id/messages')
   @Throttle({ default: { ttl: 60_000, limit: 30 } })
   post(@Param('id') id: string, @Body() dto: PostMessageDto, @Req() req: AuthenticatedRequest) {

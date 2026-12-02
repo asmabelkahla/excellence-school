@@ -31,6 +31,8 @@
 }
 
 .thread-head { justify-content: flex-start; }
+.delete-conv { margin-inline-start: auto; flex-shrink: 0; }
+@media (max-width: 480px) { .delete-conv-label { display: none; } }
 
 /* ---- list ---- */
 .conv-list { list-style: none; margin: 0.5rem 0 0; padding: 0; overflow-y: auto; flex: 1; }
