@@ -1,9 +1,9 @@
-import { Body, Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { AuthenticatedRequest, JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
-import { PostMessageDto, StartConversationDto } from './messages.dto';
+import { EditMessageDto, PostMessageDto, StartConversationDto } from './messages.dto';
 import { MessagingService } from './messaging.service';
 
 const actorOf = (req: AuthenticatedRequest) => ({ id: req.user.sub, role: req.user.role });
@@ -45,5 +45,24 @@ export class MessagingController {
   @Throttle({ default: { ttl: 60_000, limit: 30 } })
   post(@Param('id') id: string, @Body() dto: PostMessageDto, @Req() req: AuthenticatedRequest) {
     return this.messaging.post(id, dto, actorOf(req));
+  }
+
+  /** The author edits their own message. */
+  @Patch('conversations/:id/messages/:messageId')
+  @Throttle({ default: { ttl: 60_000, limit: 30 } })
+  edit(
+    @Param('id') id: string,
+    @Param('messageId') messageId: string,
+    @Body() dto: EditMessageDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.messaging.edit(id, messageId, dto, actorOf(req));
+  }
+
+  /** The author deletes their own message. */
+  @Delete('conversations/:id/messages/:messageId')
+  @Throttle({ default: { ttl: 60_000, limit: 30 } })
+  remove(@Param('id') id: string, @Param('messageId') messageId: string, @Req() req: AuthenticatedRequest) {
+    return this.messaging.remove(id, messageId, actorOf(req));
   }
 }

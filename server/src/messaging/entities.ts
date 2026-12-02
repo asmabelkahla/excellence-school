@@ -22,6 +22,7 @@ export class Message {
   @Column({ type: 'text', nullable: true }) category: MessageCategory | null;
   @Column('text') body: string;
   @Column({ type: 'timestamptz', default: () => 'NOW()' }) created_at: Date;
+  @Column({ type: 'timestamptz', nullable: true }) edited_at: Date | null;
 }
 
 @Entity('conversation_reads')

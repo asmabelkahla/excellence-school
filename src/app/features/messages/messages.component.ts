@@ -10,7 +10,8 @@ import {
   NoteCategory,
   ParentContact,
   TeacherContact,
-  Thread
+  Thread,
+  ThreadMessage
 } from '../../core/services/messages-api.service';
 
 /**
@@ -47,6 +48,12 @@ export class MessagesComponent implements OnInit {
   replyKind: 'message' | 'note' = 'message';
   replyCategory: NoteCategory = 'encouragement';
 
+  // Editing one of my messages
+  readonly editingId = signal<string | null>(null);
+  readonly busyMessageId = signal<string | null>(null);
+  editBody = '';
+  editCategory: NoteCategory = 'information';
+
   // New conversation
   readonly composing = signal(false);
   readonly parentContacts = signal<ParentContact[]>([]);
@@ -80,6 +87,7 @@ export class MessagesComponent implements OnInit {
 
   async open(id: string): Promise<void> {
     this.composing.set(false);
+    this.cancelEdit();
     this.threadLoading.set(true);
     this.error.set(null);
     try {
@@ -116,6 +124,68 @@ export class MessagesComponent implements OnInit {
       this.error.set((error as Error).message);
     } finally {
       this.sending.set(false);
+    }
+  }
+
+  startEdit(m: ThreadMessage): void {
+    this.editingId.set(m.id);
+    this.editBody = m.body;
+    this.editCategory = m.category ?? 'information';
+    this.error.set(null);
+  }
+
+  cancelEdit(): void {
+    this.editingId.set(null);
+    this.editBody = '';
+  }
+
+  async saveEdit(m: ThreadMessage): Promise<void> {
+    const thread = this.thread();
+    const body = this.editBody.trim();
+    if (!thread || !body || this.busyMessageId()) return;
+    if (body === m.body && (m.kind !== 'note' || this.editCategory === m.category)) {
+      this.cancelEdit();
+      return;
+    }
+    this.busyMessageId.set(m.id);
+    this.error.set(null);
+    try {
+      this.thread.set(await this.messages.edit(thread.id, m.id, body, m.kind === 'note' ? this.editCategory : undefined));
+      this.cancelEdit();
+      await this.loadList();
+    } catch (error) {
+      this.error.set((error as Error).message);
+    } finally {
+      this.busyMessageId.set(null);
+    }
+  }
+
+  /** Ctrl/Cmd + Enter saves, Escape cancels. */
+  onEditKey(event: KeyboardEvent, m: ThreadMessage): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.cancelEdit();
+    } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      void this.saveEdit(m);
+    }
+  }
+
+  async deleteMessage(m: ThreadMessage): Promise<void> {
+    const thread = this.thread();
+    if (!thread || this.busyMessageId()) return;
+    const what = m.kind === 'note' ? 'cette note' : 'ce message';
+    if (!confirm(`Supprimer ${what} ? Cette action est définitive.`)) return;
+    this.busyMessageId.set(m.id);
+    this.error.set(null);
+    try {
+      this.thread.set(await this.messages.remove(thread.id, m.id));
+      if (this.editingId() === m.id) this.cancelEdit();
+      await this.loadList();
+    } catch (error) {
+      this.error.set((error as Error).message);
+    } finally {
+      this.busyMessageId.set(null);
     }
   }
 

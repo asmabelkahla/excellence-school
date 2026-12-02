@@ -31,6 +31,8 @@ export interface ThreadMessage {
   category: NoteCategory | null;
   body: string;
   created_at: string;
+  /** Set when the author edited the message. */
+  edited_at: string | null;
   author_name: string;
   author_role: string | null;
   from_me: boolean;
@@ -133,6 +135,23 @@ export class MessagesApiService implements OnDestroy {
 
   post(conversationId: string, message: NewMessage) {
     return this.call(this.http.post<Thread>(`${this.api}/conversations/${encodeURIComponent(conversationId)}/messages`, this.clean(message)));
+  }
+
+  /** The author edits their own message (category only applies to a note). */
+  edit(conversationId: string, messageId: string, body: string, category?: NoteCategory) {
+    return this.call(this.http.patch<Thread>(this.messageUrl(conversationId, messageId), {
+      body: body.trim(),
+      ...(category ? { category } : {})
+    }));
+  }
+
+  /** The author deletes their own message. */
+  remove(conversationId: string, messageId: string) {
+    return this.call(this.http.delete<Thread>(this.messageUrl(conversationId, messageId)));
+  }
+
+  private messageUrl(conversationId: string, messageId: string) {
+    return `${this.api}/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}`;
   }
 
   private clean(message: NewMessage): NewMessage {

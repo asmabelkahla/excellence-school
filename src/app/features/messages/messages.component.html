@@ -133,22 +133,64 @@
         </div>
       </div>
 
+      <ng-template #editForm let-m>
+        <div class="edit-box">
+          @if (m.kind === 'note') {
+            <select class="form-select compact" [(ngModel)]="editCategory" [ngModelOptions]="{ standalone: true }" aria-label="Catégorie de la note">
+              @for (cat of categories; track cat.id) { <option [value]="cat.id">{{ cat.icon }} {{ cat.label }}</option> }
+            </select>
+          }
+          <textarea class="form-input" rows="3" maxlength="2000" [(ngModel)]="editBody" [ngModelOptions]="{ standalone: true }"
+                    (keydown)="onEditKey($event, m)" aria-label="Modifier le message"></textarea>
+          <div class="edit-actions">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="cancelEdit()" [disabled]="busyMessageId() === m.id">Annuler</button>
+            <button type="button" class="btn btn-primary-gold btn-sm" (click)="saveEdit(m)" [disabled]="!editBody.trim() || busyMessageId() === m.id">
+              @if (busyMessageId() === m.id) { <span class="btn-spinner" aria-hidden="true"></span> } Enregistrer
+            </button>
+          </div>
+        </div>
+      </ng-template>
+
+      <ng-template #ownActions let-m>
+        <span class="msg-actions">
+          <button type="button" class="msg-action" (click)="startEdit(m)" [disabled]="!!busyMessageId()"
+                  [attr.aria-label]="m.kind === 'note' ? 'Modifier la note' : 'Modifier le message'" title="Modifier">✏️</button>
+          <button type="button" class="msg-action danger" (click)="deleteMessage(m)" [disabled]="!!busyMessageId()"
+                  [attr.aria-label]="m.kind === 'note' ? 'Supprimer la note' : 'Supprimer le message'" title="Supprimer">🗑️</button>
+        </span>
+      </ng-template>
+
       <div class="message-scroll" #scrollBox>
         @for (m of t.messages; track m.id) {
           @if (m.kind === 'note') {
             <article class="note-card" [attr.data-category]="m.category">
               <header>
                 <span class="note-tag">{{ categoryOf(m.category).icon }} {{ categoryOf(m.category).label }}</span>
-                <span class="note-meta">{{ m.author_name }} · {{ m.created_at | date:'dd/MM/yyyy HH:mm' }}</span>
+                <span class="note-meta">
+                  {{ m.author_name }} · {{ m.created_at | date:'dd/MM/yyyy HH:mm' }}@if (m.edited_at) { · <em>modifiée</em> }
+                </span>
+                @if (m.from_me && editingId() !== m.id) { <ng-container *ngTemplateOutlet="ownActions; context: { $implicit: m }" /> }
               </header>
-              <p>{{ m.body }}</p>
+              @if (editingId() === m.id) {
+                <ng-container *ngTemplateOutlet="editForm; context: { $implicit: m }" />
+              } @else {
+                <p>{{ m.body }}</p>
+              }
             </article>
           } @else {
             <div class="bubble-row" [class.mine]="m.from_me">
-              <div class="bubble">
+              <div class="bubble" [class.editing]="editingId() === m.id">
                 @if (!m.from_me) { <span class="bubble-author">{{ m.author_name }}</span> }
-                <p>{{ m.body }}</p>
-                <time [attr.datetime]="m.created_at">{{ m.created_at | date:'dd/MM HH:mm' }}</time>
+                @if (editingId() === m.id) {
+                  <ng-container *ngTemplateOutlet="editForm; context: { $implicit: m }" />
+                } @else {
+                  <p>{{ m.body }}</p>
+                  <span class="bubble-foot">
+                    <time [attr.datetime]="m.created_at">{{ m.created_at | date:'dd/MM HH:mm' }}</time>
+                    @if (m.edited_at) { <em class="edited-tag">modifié</em> }
+                    @if (m.from_me) { <ng-container *ngTemplateOutlet="ownActions; context: { $implicit: m }" /> }
+                  </span>
+                }
               </div>
             </div>
           }

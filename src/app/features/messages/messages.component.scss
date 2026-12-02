@@ -107,7 +107,8 @@
   color: var(--slate-800);
 
   p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-  time { display: block; margin-top: 0.25rem; font-size: 0.7rem; color: var(--slate-500); text-align: end; }
+  time { font-size: 0.7rem; color: var(--slate-500); }
+  &.editing { width: min(32rem, 85%); }
 
   .mine & {
     border-radius: 1rem 1rem 0.3rem 1rem;
@@ -133,6 +134,25 @@
 }
 .note-tag { font-size: 0.8rem; font-weight: 800; color: var(--slate-800); }
 .note-meta { font-size: 0.75rem; color: var(--slate-500); }
+
+.bubble-foot { display: flex; align-items: center; justify-content: flex-end; gap: 0.4rem; margin-top: 0.25rem; }
+.edited-tag { font-size: 0.7rem; color: var(--slate-500); }
+.note-card header .note-meta { flex: 1; text-align: end; }
+
+/* Edit / delete my own messages: discreet, always reachable (also on touch screens). */
+.msg-actions { display: inline-flex; gap: 0.15rem; }
+.msg-action {
+  border: none; background: transparent; cursor: pointer;
+  padding: 0.15rem 0.3rem; border-radius: 0.4rem;
+  font-size: 0.8rem; line-height: 1; opacity: 0.55;
+  &:hover, &:focus-visible { opacity: 1; background: rgba(15, 23, 42, 0.06); }
+  &.danger:hover, &.danger:focus-visible { background: rgba(220, 38, 38, 0.1); }
+  &:disabled { cursor: default; opacity: 0.3; }
+}
+.edit-box { display: flex; flex-direction: column; gap: 0.4rem;
+  textarea { width: 100%; resize: vertical; }
+}
+.edit-actions { display: flex; justify-content: flex-end; gap: 0.4rem; }
 
 .reply-box { border-top: 1px solid var(--slate-100); padding-top: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; }
 .reply-options { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem; font-size: 0.88rem; font-weight: 700; color: var(--slate-600);

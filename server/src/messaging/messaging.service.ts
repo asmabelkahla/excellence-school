@@ -9,7 +9,7 @@ import { Student } from '../entities/student.entity';
 import { User, UserRole } from '../entities/user.entity';
 import { NotificationsService } from '../notifications/notifications.service';
 import { Conversation, ConversationRead, Message } from './entities';
-import { PostMessageDto, StartConversationDto } from './messages.dto';
+import { EditMessageDto, PostMessageDto, StartConversationDto } from './messages.dto';
 
 export interface Actor {
   id: string;
@@ -144,6 +144,7 @@ export class MessagingService {
           category: m.category,
           body: m.body,
           created_at: m.created_at,
+          edited_at: m.edited_at,
           author_name: author?.full_name ?? '',
           author_role: author?.role ?? null,
           from_me: m.author_id === actor.id,
@@ -215,6 +216,31 @@ export class MessagingService {
     return this.thread(conv.id, actor);
   }
 
+  /** Only the author may edit a message; the kind (message / note) never changes. */
+  async edit(conversationId: string, messageId: string, dto: EditMessageDto, actor: Actor) {
+    const message = await this.requireOwnMessage(conversationId, messageId, actor);
+    await this.messages.update(message.id, {
+      body: dto.body,
+      ...(message.kind === 'note' && dto.category ? { category: dto.category } : {}),
+      edited_at: new Date(),
+    });
+    return this.thread(conversationId, actor);
+  }
+
+  /** Only the author may delete a message. The thread's date follows its latest remaining message. */
+  async remove(conversationId: string, messageId: string, actor: Actor) {
+    const message = await this.requireOwnMessage(conversationId, messageId, actor);
+    await this.dataSource.transaction(async manager => {
+      await manager.getRepository(Message).delete(message.id);
+      const latest = await manager.getRepository(Message).findOne({
+        where: { conversation_id: conversationId },
+        order: { created_at: 'DESC' },
+      });
+      if (latest) await manager.getRepository(Conversation).update(conversationId, { last_message_at: latest.created_at });
+    });
+    return this.thread(conversationId, actor);
+  }
+
   async unreadCount(actor: Actor) {
     const threads = await this.list(actor);
     return { unread: threads.reduce((n, t) => n + t.unread, 0) };
@@ -258,6 +284,16 @@ export class MessagingService {
         (actor.role === 'parent' && (await this.isLinked(actor.id, conv.student_id))));
     if (!allowed) throw new NotFoundException('Conversation introuvable.');
     return conv!;
+  }
+
+  private async requireOwnMessage(conversationId: string, messageId: string, actor: Actor) {
+    await this.requireAccess(conversationId, actor);
+    const message = await this.messages.findOne({ where: { id: messageId, conversation_id: conversationId } });
+    if (!message) throw new NotFoundException('Message introuvable.');
+    if (message.author_id !== actor.id) {
+      throw new ForbiddenException('Vous ne pouvez modifier ou supprimer que vos propres messages.');
+    }
+    return message;
   }
 
   private async isLinked(parentId: string, studentId: string) {

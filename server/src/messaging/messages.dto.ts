@@ -21,6 +21,19 @@ export class PostMessageDto {
   category?: MessageCategory;
 }
 
+export class EditMessageDto {
+  @Transform(trim)
+  @IsString()
+  @IsNotEmpty({ message: 'Le message est vide.' })
+  @MaxLength(2000, { message: 'Le message dépasse 2000 caractères.' })
+  body: string;
+
+  /** Only meaningful for a teacher's note; ignored on a plain message. */
+  @IsOptional()
+  @IsIn(MESSAGE_CATEGORIES, { message: 'Catégorie de note invalide.' })
+  category?: MessageCategory;
+}
+
 export class StartConversationDto extends PostMessageDto {
   @IsString()
   @IsNotEmpty()

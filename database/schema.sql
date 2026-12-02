@@ -248,6 +248,8 @@ CREATE TABLE IF NOT EXISTS messages (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS messages_conversation_idx ON messages (conversation_id, created_at);
+-- Set when the author edits their message (shown as "modifié").
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS edited_at TIMESTAMPTZ;
 
 CREATE TABLE IF NOT EXISTS conversation_reads (
   conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,

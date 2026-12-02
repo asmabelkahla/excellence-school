@@ -85,4 +85,20 @@ describe('AcademicsApiService & MessagesApiService', () => {
     await new Promise(resolve => setTimeout(resolve));
     expect(messages.unread()).toBe(3);
   });
+
+  it('edits and deletes one of my messages', async () => {
+    const messages = TestBed.inject(MessagesApiService);
+    const edit = messages.edit('conv-1', 'msg-1', '  Corrigé  ', 'travail');
+    const patch = http.expectOne(`${api}/messages/conversations/conv-1/messages/msg-1`);
+    expect(patch.request.method).toBe('PATCH');
+    expect(patch.request.body).toEqual({ body: 'Corrigé', category: 'travail' });
+    patch.flush({ id: 'conv-1', messages: [] });
+    await edit;
+
+    const remove = messages.remove('conv-1', 'msg-1');
+    const del = http.expectOne(`${api}/messages/conversations/conv-1/messages/msg-1`);
+    expect(del.request.method).toBe('DELETE');
+    del.flush({ id: 'conv-1', messages: [] });
+    await remove;
+  });
 });
