@@ -85,6 +85,8 @@ export const routes: Routes = [
     { path: 'dashboard', title: 'Administration', loadComponent: () => import('./features/admin/admin-dashboard/admin-dashboard.component').then(m => m.AdminDashboardComponent) },
     { path: 'link-requests', title: 'Demandes de liaison', loadComponent: () => import('./features/admin/link-requests/link-requests.component').then(m => m.LinkRequestsComponent) },
     { path: 'structure', title: 'Structure scolaire', loadComponent: () => import('./features/admin/school-structure/school-structure.component').then(m => m.SchoolStructureComponent) },
+    // Same screen, limited to accounts: staff (with their role) and parents.
+    { path: 'users', title: 'Utilisateurs et rôles', data: { section: 'users' }, loadComponent: () => import('./features/admin/school-structure/school-structure.component').then(m => m.SchoolStructureComponent) },
     { path: 'services', title: 'Services annexes', loadComponent: () => import('./features/moderator/services-annexes/services-annexes.component').then(m => m.ServicesAnnexesComponent) },
     { path: 'bulletins', title: 'Bulletins', loadComponent: () => import('./features/admin/bulletins-admin/bulletins-admin.component').then(m => m.BulletinsAdminComponent) },
     // The moderator also manages news.

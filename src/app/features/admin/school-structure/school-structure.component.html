@@ -1,18 +1,39 @@
 <div class="structure-page">
   <div class="structure-top-bar esm-card">
-    <div>
-      <h2 class="esm-card-title">🏫 Gestion de l’école</h2>
-      <p class="text-slate-500">Élèves, parents, personnel, classes et structure pédagogique.</p>
-    </div>
+    @if (usersPage) {
+      <div>
+        <h2 class="esm-card-title">👥 Utilisateurs et rôles</h2>
+        <p class="text-slate-500">
+          Créez les comptes, choisissez le rôle de chacun, réinitialisez un mot de passe ou désactivez un accès.
+          @if (auth.currentUser()?.is_super_admin) { <span class="badge badge-slate">vous êtes super-admin</span> }
+        </p>
+        <ul class="role-summary" aria-label="Comptes actifs par rôle">
+          @for (r of roleCounts(); track r.label) {
+            <li><strong>{{ r.count }}</strong> {{ r.label }}</li>
+          }
+        </ul>
+      </div>
 
-    <div class="tab-pills" role="tablist" aria-label="Sections">
-      <button type="button" role="tab" class="pill-btn" [class.active]="selectedTab === 'students'" [attr.aria-selected]="selectedTab === 'students'" (click)="setTab('students')">Élèves ({{ api.students().length }})</button>
-      <button type="button" role="tab" class="pill-btn" [class.active]="selectedTab === 'parents'" [attr.aria-selected]="selectedTab === 'parents'" (click)="setTab('parents')">Parents ({{ parentsApi.parents().length }})</button>
-      <button type="button" role="tab" class="pill-btn" [class.active]="selectedTab === 'staff'" [attr.aria-selected]="selectedTab === 'staff'" (click)="setTab('staff')">Personnel ({{ staffApi.activeCount() }})</button>
-      <button type="button" role="tab" class="pill-btn" [class.active]="selectedTab === 'classes'" [attr.aria-selected]="selectedTab === 'classes'" (click)="setTab('classes')">Classes ({{ api.classes().length }})</button>
-      <button type="button" role="tab" class="pill-btn" [class.active]="selectedTab === 'subjects'" [attr.aria-selected]="selectedTab === 'subjects'" (click)="setTab('subjects')">Matières</button>
-      <button type="button" role="tab" class="pill-btn" [class.active]="selectedTab === 'levels'" [attr.aria-selected]="selectedTab === 'levels'" (click)="setTab('levels')">Niveaux ({{ schoolData.levels().length }})</button>
-    </div>
+      <div class="tab-pills" role="tablist" aria-label="Sections">
+        <button type="button" role="tab" class="pill-btn" [class.active]="selectedTab === 'staff'" [attr.aria-selected]="selectedTab === 'staff'" (click)="setTab('staff')">Personnel ({{ staffApi.activeCount() }})</button>
+        <button type="button" role="tab" class="pill-btn" [class.active]="selectedTab === 'parents'" [attr.aria-selected]="selectedTab === 'parents'" (click)="setTab('parents')">Parents ({{ parentsApi.parents().length }})</button>
+      </div>
+    } @else {
+      <div>
+        <h2 class="esm-card-title">🏫 Gestion de l’école</h2>
+        <p class="text-slate-500">
+          Élèves, classes et structure pédagogique. Les comptes (personnel, parents) sont dans
+          <a routerLink="/admin/users">Utilisateurs et rôles</a>.
+        </p>
+      </div>
+
+      <div class="tab-pills" role="tablist" aria-label="Sections">
+        <button type="button" role="tab" class="pill-btn" [class.active]="selectedTab === 'students'" [attr.aria-selected]="selectedTab === 'students'" (click)="setTab('students')">Élèves ({{ api.students().length }})</button>
+        <button type="button" role="tab" class="pill-btn" [class.active]="selectedTab === 'classes'" [attr.aria-selected]="selectedTab === 'classes'" (click)="setTab('classes')">Classes ({{ api.classes().length }})</button>
+        <button type="button" role="tab" class="pill-btn" [class.active]="selectedTab === 'subjects'" [attr.aria-selected]="selectedTab === 'subjects'" (click)="setTab('subjects')">Matières</button>
+        <button type="button" role="tab" class="pill-btn" [class.active]="selectedTab === 'levels'" [attr.aria-selected]="selectedTab === 'levels'" (click)="setTab('levels')">Niveaux ({{ schoolData.levels().length }})</button>
+      </div>
+    }
   </div>
 
   @if (notice()) {

@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { I18nService } from '../../../core/services/i18n.service';
 import { SchoolDataService } from '../../../core/services/school-data.service';
 import { ApiClass, ApiStudent, ClassInput, SchoolApiService, StudentInput } from '../../../core/services/school-api.service';
@@ -23,7 +23,12 @@ type StructureTab = 'students' | 'parents' | 'staff' | 'classes' | 'subjects' | 
   styleUrls: ['./school-structure.component.scss']
 })
 export class SchoolStructureComponent implements OnInit {
-  selectedTab: StructureTab = 'students';
+  /**
+   * '/admin/users' shows the accounts (staff with their role, parents);
+   * '/admin/structure' shows the school itself (students, classes, subjects, levels).
+   */
+  readonly usersPage = inject(ActivatedRoute).snapshot.data['section'] === 'users';
+  selectedTab: StructureTab = this.usersPage ? 'staff' : 'students';
 
   levelForm = {
     code: '',
@@ -403,6 +408,15 @@ export class SchoolStructureComponent implements OnInit {
   }
 
   // ------------------------------------------------------------ staff (API)
+
+  /** Active accounts per role, for the summary at the top of "Utilisateurs et rôles". */
+  readonly roleCounts = computed(() => {
+    const active = this.staffApi.staff().filter(s => s.active);
+    return [
+      ...this.staffRoles.map(role => ({ label: this.roleLabels[role], count: active.filter(s => s.role === role).length })),
+      { label: 'Parent', count: this.parentsApi.parents().filter(p => p.active).length }
+    ];
+  });
 
   readonly staffApi = inject(StaffApiService);
   readonly auth = inject(AuthService);
