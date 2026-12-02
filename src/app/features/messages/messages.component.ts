@@ -189,14 +189,16 @@ export class MessagesComponent implements OnInit {
     }
   }
 
-  /** Parent only: the thread leaves their list; the teacher keeps it. */
+  /** The thread leaves my list (parent or teacher); the other side keeps it. */
   async deleteConversation(): Promise<void> {
     const thread = this.thread();
     if (!thread || this.sending()) return;
+    const other = this.isTeacher() ? 'les parents la conservent' : 'l’enseignant la conserve';
+    const writer = this.isTeacher() ? 'un parent vous écrit' : 'l’enseignant vous écrit';
     if (!confirm(
-      `Supprimer la conversation avec ${thread.teacher_name} ?\n\n` +
-      'Elle disparaîtra de votre côté uniquement : l’enseignant la conserve. ' +
-      'Si l’enseignant vous écrit à nouveau, seuls les nouveaux messages apparaîtront.')) {
+      `Supprimer la conversation avec ${this.counterpart(thread)} ?\n\n` +
+      `Elle disparaîtra de votre côté uniquement : ${other}. ` +
+      `Si ${writer} à nouveau, seuls les nouveaux messages apparaîtront.`)) {
       return;
     }
     this.sending.set(true);

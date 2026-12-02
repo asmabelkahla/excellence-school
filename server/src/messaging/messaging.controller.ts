@@ -41,9 +41,8 @@ export class MessagingController {
     return this.messaging.thread(id, actorOf(req));
   }
 
-  /** A parent deletes the conversation on their side only; the teacher keeps it. */
+  /** Parent or teacher deletes the conversation on their side only; the other side keeps it. */
   @Delete('conversations/:id')
-  @Roles('parent')
   clear(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
     return this.messaging.clear(id, actorOf(req));
   }

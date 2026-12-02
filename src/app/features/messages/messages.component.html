@@ -131,12 +131,10 @@
           <h3 class="esm-card-title">{{ counterpart(t) }}</h3>
           <p class="pane-sub">{{ isTeacher() ? t.class_name : 'À propos de ' + t.student_name }}</p>
         </div>
-        @if (!isTeacher()) {
-          <button type="button" class="btn btn-sm btn-outline-danger delete-conv" (click)="deleteConversation()" [disabled]="sending()"
-                  title="Supprimer la conversation de votre côté">
-            🗑️ <span class="delete-conv-label">Supprimer la conversation</span>
-          </button>
-        }
+        <button type="button" class="btn btn-sm btn-outline-danger delete-conv" (click)="deleteConversation()" [disabled]="sending()"
+                title="Supprimer la conversation de votre côté">
+          🗑️ <span class="delete-conv-label">Supprimer la conversation</span>
+        </button>
       </div>
 
       <ng-template #editForm let-m>

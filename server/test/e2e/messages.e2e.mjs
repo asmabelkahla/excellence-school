@@ -1,5 +1,5 @@
 // End-to-end test of parent <-> teacher messaging: editing / deleting one's own messages,
-// and a parent deleting a conversation on their side only.
+// and a parent or a teacher deleting a conversation on their side only.
 // Needs a running API whose database holds database/schema.sql + database/seed-demo.sql.
 // Usage: API_URL=http://localhost:3000/api node test/e2e/messages.e2e.mjs
 const A = process.env.API_URL || 'http://localhost:3000/api';
@@ -55,8 +55,6 @@ r = await call('DELETE', `/messages/conversations/${convId}/messages/${mistake.i
 check('deleting it twice gives 404', r.status === 404);
 
 // 5. The parent deletes the conversation on their side only.
-r = await call('DELETE', `/messages/conversations/${convId}`, teacher);
-check('a teacher cannot use the parent-only conversation delete', r.status === 403);
 r = await call('DELETE', `/messages/conversations/${convId}`, parent);
 check('parent deletes the conversation on their side', r.status === 200);
 r = await call('GET', '/messages/conversations', parent);
@@ -73,6 +71,23 @@ const back = r.json.find(c => c.id === convId);
 check('a newer message brings the thread back to the parent', !!back && back.unread === 1, JSON.stringify(back?.unread));
 r = await call('GET', `/messages/conversations/${convId}`, parent);
 check('only the new message is visible to the parent', r.json.messages.length === 1 && r.json.messages[0].body === `Nouveau ${stamp}`);
+
+// 7. The teacher deletes it on their side too; the parent keeps their history.
+r = await call('DELETE', `/messages/conversations/${convId}`, teacher);
+check('teacher deletes the conversation on their side', r.status === 200);
+r = await call('GET', '/messages/conversations', teacher);
+check('it left the teacher list', !r.json.some(c => c.id === convId));
+r = await call('GET', `/messages/conversations/${convId}`, teacher);
+check('its history is hidden for the teacher', r.json.messages.length === 0);
+r = await call('GET', `/messages/conversations/${convId}`, parent);
+check('the parent still sees their messages', r.json.messages.length === 1);
+r = await call('POST', `/messages/conversations/${convId}/messages`, parent, { body: `Retour ${stamp}` });
+r = await call('GET', '/messages/conversations', teacher);
+check('a parent reply brings the thread back to the teacher', r.json.find(c => c.id === convId)?.unread === 1);
+
+// 8. An unknown (or someone else's) conversation cannot be deleted.
+r = await call('DELETE', '/messages/conversations/conv-inexistante', teacher);
+check('deleting an unknown conversation gives 404', r.status === 404);
 
 console.log(results.join('\n'));
 const failed = results.filter(l => l.startsWith('FAIL')).length;
